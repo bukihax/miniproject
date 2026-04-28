@@ -34,21 +34,59 @@ export default function HomeScreen() {
           <Text style={styles.greeting}>Good day 🌸</Text>
           <Text style={styles.title}>Her Way</Text>
         </View>
-        <TouchableOpacity style={[styles.dateChip, { borderColor: displayPhase.color }]} onPress={() => setShowPicker(true)}>
-          <Text style={[styles.dateChipText, { color: displayPhase.color }]}>
-            {lastPeriodStart ? `📅 ${formatDate(lastPeriodStart)}` : '📅 Set date'}
+        <TouchableOpacity
+          style={[styles.dateChip, { borderColor: displayPhase.color, backgroundColor: showPicker ? displayPhase.color : 'transparent' }]}
+          onPress={() => setShowPicker((prev) => !prev)}
+        >
+          <Text style={[styles.dateChipText, { color: showPicker ? colors.white : displayPhase.color }]}>
+            {showPicker ? '✕  Close' : lastPeriodStart ? `📅 ${formatDate(lastPeriodStart)}` : '📅 Set date'}
           </Text>
         </TouchableOpacity>
       </View>
 
       {showPicker && (
-        <DateTimePicker
-          value={lastPeriodStart ?? new Date()}
-          mode="date"
-          display={Platform.OS === 'ios' ? 'inline' : 'default'}
-          maximumDate={new Date()}
-          onChange={onDateChange}
-        />
+        <View style={styles.pickerCard}>
+          <Text style={styles.pickerLabel}>First day of last period</Text>
+          <DateTimePicker
+            value={lastPeriodStart ?? new Date()}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'inline' : 'default'}
+            maximumDate={new Date()}
+            onChange={onDateChange}
+          />
+          <TouchableOpacity
+            style={[styles.pickerDoneBtn, { backgroundColor: displayPhase.color }]}
+            onPress={() => setShowPicker(false)}
+          >
+            <Text style={styles.pickerDoneText}>Done</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Period date cards */}
+      {lastPeriodStart && (
+        <View style={styles.dateRow}>
+          <View style={[styles.dateCard, { borderLeftColor: colors.menstruation }]}>
+            <Text style={styles.dateCardLabel}>Last Period</Text>
+            <Text style={[styles.dateCardValue, { color: colors.menstruation }]}>
+              {formatDate(lastPeriodStart)}
+            </Text>
+            <TouchableOpacity onPress={() => setShowPicker(true)}>
+              <Text style={styles.dateCardEdit}>Edit</Text>
+            </TouchableOpacity>
+          </View>
+          {nextPeriod && (
+            <View style={[styles.dateCard, { borderLeftColor: colors.hotPink }]}>
+              <Text style={styles.dateCardLabel}>Next Period</Text>
+              <Text style={[styles.dateCardValue, { color: colors.hotPink }]}>
+                {formatDate(nextPeriod)}
+              </Text>
+              <Text style={styles.dateCardSub}>
+                {Math.ceil((new Date(nextPeriod) - new Date()) / (1000 * 60 * 60 * 24))} days away
+              </Text>
+            </View>
+          )}
+        </View>
       )}
 
       {phaseData && (
@@ -133,6 +171,38 @@ const styles = StyleSheet.create({
   title: { fontFamily: 'DancingScript_700Bold', fontSize: 38, color: colors.hotPink, lineHeight: 44 },
   dateChip: { borderWidth: 1.5, borderRadius: radius.full, paddingVertical: 6, paddingHorizontal: 14, marginTop: 8 },
   dateChipText: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+  pickerCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: spacing.md,
+    gap: spacing.sm,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  pickerLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 13, color: colors.subtext, textTransform: 'uppercase', letterSpacing: 0.8 },
+  pickerDoneBtn: { borderRadius: radius.full, paddingVertical: spacing.sm, alignItems: 'center', marginTop: spacing.xs },
+  pickerDoneText: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: colors.white },
+  dateRow: { flexDirection: 'row', gap: spacing.sm },
+  dateCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    borderLeftWidth: 4,
+    gap: 4,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  dateCardLabel: { fontFamily: 'Inter_400Regular', fontSize: 11, color: colors.subtext, textTransform: 'uppercase', letterSpacing: 0.8 },
+  dateCardValue: { fontFamily: 'Inter_600SemiBold', fontSize: 16 },
+  dateCardSub: { fontFamily: 'Inter_400Regular', fontSize: 11, color: colors.subtext },
+  dateCardEdit: { fontFamily: 'Inter_600SemiBold', fontSize: 11, color: colors.hotPink, marginTop: 2 },
   phasePill: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.full, paddingVertical: 10, paddingHorizontal: spacing.md, alignSelf: 'flex-start' },
   phasePillIcon: { fontSize: 18 },
   phasePillText: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: colors.white },

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Svg, { Path, G, Circle, Text as SvgText } from 'react-native-svg';
 import Animated, {
@@ -27,27 +27,41 @@ function slicePath(cx, cy, r, startAngle, endAngle) {
 
 export default function PhaseSpinWheel({ selectedPhaseId, onPhaseChange }) {
   const rotation = useSharedValue(0);
-  const spinning = useSharedValue(false);
-
+  // useRef instead of shared value — readable reliably from JS thread
+  const isSpinning = useRef(false);
   const selectedIndex = PHASE_ORDER.indexOf(selectedPhaseId);
 
   useEffect(() => {
-    const targetDeg = -(selectedIndex * SEGMENT_ANGLE) + 360 - SEGMENT_ANGLE / 2;
-    rotation.value = withTiming(targetDeg % 360, { duration: 800, easing: Easing.out(Easing.back(1.1)) });
+    // Landing angle for each index: 315 - index * 90
+    const landAngle = 315 - selectedIndex * SEGMENT_ANGLE;
+    rotation.value = withTiming(landAngle, { duration: 800, easing: Easing.out(Easing.back(1.1)) });
   }, [selectedPhaseId]);
 
   function spin() {
-    if (spinning.value) return;
-    spinning.value = true;
-    const extraSpins = (3 + Math.floor(Math.random() * 3)) * 360;
+    if (isSpinning.current) return;
+    isSpinning.current = true;
+
     const landIndex = Math.floor(Math.random() * SEGMENTS);
-    const landAngle = -(landIndex * SEGMENT_ANGLE) + 360 - SEGMENT_ANGLE / 2;
-    const total = Math.floor(rotation.value / 360) * 360 + extraSpins + landAngle;
+
+    // Target angle for the landing segment
+    const landAngle = 315 - landIndex * SEGMENT_ANGLE;
+
+    // Current rotation normalised to 0–360
+    const current = ((rotation.value % 360) + 360) % 360;
+
+    // How far forward to spin to reach landAngle (always moves forward)
+    let delta = landAngle - current;
+    if (delta <= 0) delta += 360;
+
+    // Add 4–6 full extra rotations for the spin effect
+    const extraSpins = (4 + Math.floor(Math.random() * 3)) * 360;
+    const total = rotation.value + extraSpins + delta;
+
     rotation.value = withTiming(
       total,
-      { duration: 3000, easing: Easing.out(Easing.cubic) },
+      { duration: 3500, easing: Easing.out(Easing.cubic) },
       () => {
-        spinning.value = false;
+        isSpinning.current = false;
         runOnJS(onPhaseChange)(PHASE_ORDER[landIndex]);
       },
     );
@@ -74,20 +88,18 @@ export default function PhaseSpinWheel({ selectedPhaseId, onPhaseChange }) {
                 <SvgText
                   x={labelPos.x} y={labelPos.y}
                   textAnchor="middle" dominantBaseline="middle"
-                  fontSize={11} fontWeight="bold" fill="#FFFFFF"
+                  fontSize={12} fontWeight="bold" fill="#FFFFFF"
                   rotation={midAngle + 90}
                   origin={`${labelPos.x},${labelPos.y}`}
                 >
-                  {phase.icon} {phase.label}
+                  {phase.label}
                 </SvgText>
               </G>
             );
           })}
           <Circle cx={CENTER} cy={CENTER} r={22} fill={colors.white} />
-          <Circle cx={CENTER} cy={CENTER} r={18} fill={colors.hotPink} opacity={0.15} />
-          <SvgText x={CENTER} y={CENTER} textAnchor="middle" dominantBaseline="middle" fontSize={16}>
-            🌸
-          </SvgText>
+          <Circle cx={CENTER} cy={CENTER} r={14} fill={colors.hotPink} opacity={0.2} />
+          <Circle cx={CENTER} cy={CENTER} r={6} fill={colors.hotPink} opacity={0.6} />
         </Svg>
       </Animated.View>
       <View style={styles.outerRing} pointerEvents="none" />
